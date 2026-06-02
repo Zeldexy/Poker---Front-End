@@ -5,35 +5,32 @@
 
 import React, { useState, useEffect } from 'react';
 import { Player, GameState } from '../types';
+import { YourTurnMessage } from '../api';
 
 interface PokerControlsProps {
   gameState: GameState;
   activePlayer: Player;
-  onAction: (actionType: 'fold' | 'check' | 'call' | 'raise', amount: number) => void;
+  onAction: (actionType: 'fold' | 'check' | 'call' | 'raise' | 'all in', amount: number) => void;
+  yourTurnData: YourTurnMessage;
 }
 
 export const PokerControls: React.FC<PokerControlsProps> = ({
   gameState,
   activePlayer,
   onAction,
+  yourTurnData,
 }) => {
-  const currentBet = gameState.currentBet;
-  const playerBet = activePlayer.currentBet;
-  const toCall = currentBet - playerBet;
-  const canCheck = toCall === 0;
+  const { call_amount, can_check, can_raise, min_raise, max_raise, can_all_in } = yourTurnData;
 
-  const minRaise = Math.max(gameState.bigBlind, currentBet * 2);
-  const maxRaise = activePlayer.balance;
-
-  const [betAmount, setBetAmount] = useState<number>(minRaise);
+  const [betAmount, setBetAmount] = useState<number>(min_raise);
   const [showBetSlider, setShowBetSlider] = useState<boolean>(false);
 
   // Synchronize bet amount automatically when turn changes
   useEffect(() => {
-    const defaultBet = Math.min(maxRaise, Math.max(minRaise, gameState.bigBlind * 2));
+    const defaultBet = Math.min(max_raise, Math.max(min_raise, gameState.bigBlind * 2));
     setBetAmount(defaultBet);
     setShowBetSlider(false);
-  }, [activePlayer.id, minRaise, maxRaise, gameState.bigBlind]);
+  }, [min_raise, max_raise, gameState.bigBlind]);
 
   // Adjust bet slider amount
   const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -42,23 +39,23 @@ export const PokerControls: React.FC<PokerControlsProps> = ({
 
   // Quick Bet presets
   const applyPreset = (preset: 'min' | 'half' | 'pot' | 'all') => {
-    let amt = minRaise;
+    let amt = min_raise;
     if (preset === 'min') {
-      amt = minRaise;
+      amt = min_raise;
     } else if (preset === 'half') {
-      amt = Math.max(minRaise, Math.floor(gameState.pot * 0.5));
+      amt = Math.max(min_raise, Math.floor(gameState.pot * 0.5));
     } else if (preset === 'pot') {
-      amt = Math.max(minRaise, gameState.pot);
+      amt = Math.max(min_raise, gameState.pot);
     } else if (preset === 'all') {
-      amt = maxRaise;
+      amt = max_raise;
     }
-    setBetAmount(Math.min(maxRaise, amt));
+    setBetAmount(Math.min(max_raise, amt));
   };
 
   return (
     <div className="w-full max-w-4xl mx-auto flex flex-col items-center gap-3">
       {/* Bet Sizing Preset Dashboard - animates elegantly into view if Bet/Raise is clicked */}
-      {showBetSlider && maxRaise > 0 && (
+      {showBetSlider && can_raise && max_raise > 0 && (
         <div
           id="bet-sizing-panel"
           className="flex flex-col w-full md:w-5/6 bg-[#1a1d23]/95 border border-[#2d3748] rounded-xl p-3 shadow-2xl animate-fade-in text-white"
@@ -68,13 +65,13 @@ export const PokerControls: React.FC<PokerControlsProps> = ({
               Bet / Raise Amount
             </span>
             <span className="font-mono font-bold text-[#fbbf24] text-base">
-              {betAmount === maxRaise ? 'ALL-IN' : betAmount.toLocaleString()} Chips
+              {betAmount === max_raise ? 'ALL-IN' : betAmount.toLocaleString()} Chips
             </span>
           </div>
 
           <div className="flex items-center gap-4 mb-3">
             <button
-              onClick={() => setBetAmount(prev => Math.max(minRaise, prev - gameState.bigBlind))}
+              onClick={() => setBetAmount(prev => Math.max(min_raise, prev - gameState.bigBlind))}
               className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 active:scale-95 text-white flex items-center justify-center font-bold font-mono text-sm border border-slate-700"
             >
               -
@@ -82,8 +79,8 @@ export const PokerControls: React.FC<PokerControlsProps> = ({
 
             <input
               type="range"
-              min={minRaise}
-              max={maxRaise}
+              min={min_raise}
+              max={max_raise}
               step={Math.max(1, Math.floor(gameState.bigBlind / 2))}
               value={betAmount}
               onChange={handleSliderChange}
@@ -91,7 +88,7 @@ export const PokerControls: React.FC<PokerControlsProps> = ({
             />
 
             <button
-              onClick={() => setBetAmount(prev => Math.min(maxRaise, prev + gameState.bigBlind))}
+              onClick={() => setBetAmount(prev => Math.min(max_raise, prev + gameState.bigBlind))}
               className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 active:scale-95 text-white flex items-center justify-center font-bold font-mono text-sm border border-slate-700"
             >
               +
@@ -104,7 +101,7 @@ export const PokerControls: React.FC<PokerControlsProps> = ({
               onClick={() => applyPreset('min')}
               className="py-1 px-2 text-xs bg-slate-900 hover:bg-slate-800 active:scale-95 text-slate-300 rounded border border-slate-700/60 transition"
             >
-              Min (Bet {minRaise})
+              Min ({min_raise})
             </button>
             <button
               onClick={() => applyPreset('half')}
@@ -136,13 +133,11 @@ export const PokerControls: React.FC<PokerControlsProps> = ({
           boxShadow: '0 8px 32px 0 rgba(0, 0, 0, 0.45)',
         }}
       >
-        {/* Indented left status placeholder */}
         <div className="hidden md:flex flex-col items-start px-4 text-slate-400 font-sans text-xs">
           <span className="text-[10px] uppercase text-slate-500 tracking-wider">Stake Type</span>
           <span className="font-bold">No-Limit Hold'em</span>
         </div>
 
-        {/* Buttons Group */}
         <div className="flex flex-1 md:flex-none justify-center gap-3.5 mx-auto">
           {/* Fold button */}
           <button
@@ -158,22 +153,26 @@ export const PokerControls: React.FC<PokerControlsProps> = ({
 
           {/* Check / Call button */}
           <button
-            onClick={() => onAction(canCheck ? 'check' : 'call', toCall)}
+            onClick={() => onAction(can_check ? 'check' : 'call', call_amount)}
             className="flex-1 md:flex-none w-36 py-3 bg-gradient-to-b from-[#2563eb] to-[#1e40af] hover:from-[#3b82f6] hover:to-[#2563eb] border border-[#2563eb]/40 rounded-xl font-sans font-extrabold text-white text-base shadow-lg tracking-wider active:scale-95 transition-all text-center select-none cursor-pointer"
             style={{
               boxShadow: '0 4px 6px rgba(0,0,0,0.5), inset 0 1px 1px rgba(255,255,255,0.15)',
               textShadow: '0 1.5px 1px rgba(0,0,0,0.8)',
             }}
           >
-            {canCheck ? 'Check' : `Call ${toCall}`}
+            {can_check ? 'Check' : `Call ${call_amount}`}
           </button>
 
           {/* Bet / Raise action item toggler */}
-          {maxRaise > 0 && (
+          {can_raise && max_raise > 0 && (
             <button
               onClick={() => {
                 if (showBetSlider) {
-                  onAction('raise', betAmount);
+                  if (betAmount === max_raise && can_all_in) {
+                     onAction('all in', 0);
+                  } else {
+                     onAction('raise', betAmount);
+                  }
                   setShowBetSlider(false);
                 } else {
                   setShowBetSlider(true);
@@ -185,12 +184,25 @@ export const PokerControls: React.FC<PokerControlsProps> = ({
                 textShadow: '0 1.5px 1px rgba(0,0,0,0.8)',
               }}
             >
-              {showBetSlider ? `Confirm ${betAmount}` : currentBet > 0 ? 'Raise...' : 'Bet...'}
+              {showBetSlider ? `Confirm ${betAmount}` : (gameState.currentBet > 0 ? 'Raise...' : 'Bet...')}
+            </button>
+          )}
+
+          {/* All In Button Fallback if raise is not possible but all in is */}
+          {!can_raise && can_all_in && (
+            <button
+              onClick={() => onAction('all in', 0)}
+              className="flex-1 md:flex-none w-32 py-3 bg-gradient-to-b from-rose-700 to-rose-900 hover:from-rose-600 hover:to-rose-800 border border-rose-500/40 rounded-xl font-sans font-extrabold text-white text-base shadow-lg tracking-wider active:scale-95 transition-all text-center select-none cursor-pointer"
+              style={{
+                boxShadow: '0 4px 6px rgba(0,0,0,0.5), inset 0 1px 1px rgba(255,255,255,0.15)',
+                textShadow: '0 1.5px 1px rgba(0,0,0,0.8)',
+              }}
+            >
+              All In
             </button>
           )}
         </div>
 
-        {/* Indented right status placeholder */}
         <div className="hidden md:flex flex-col items-end px-4 text-right text-slate-400 font-sans text-xs">
           <span className="text-[10px] uppercase text-slate-500 tracking-wider">Big Blind</span>
           <span className="font-bold text-[#fbbf24]">{gameState.bigBlind} Chips</span>

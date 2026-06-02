@@ -239,8 +239,56 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({ avatarId, isActiveTu
             <rect x="53" y="58" width="12" height="8" rx="1" fill="none" stroke="#a855f7" strokeWidth="1" />
             {/* Purple Cowboy Hat */}
             <path d="M 20 50 Q 50 45 80 50 Q 92 50 92 53 Q 92 55 80 55 Q 50 53 20 55 Q 8 55 8 53 Q 8 50 20 50 Z" fill="url(#purpleHat)" />
-            <path d="M 28 49 Q 34 22 50 20 Q 66 22 72 49 Z" fill="url(#purpleHat)" />
             <path d="M 28 49 L 72 49" stroke="#db2777" strokeWidth="2.2" />
+          </>
+        )}
+
+        {avatarId === 'bot_1' && (
+          <>
+            <rect width="100" height="120" fill="#1e293b" />
+            <path d="M 40 120 L 40 95 L 60 95 L 60 120 Z" fill="#64748b" />
+            <rect x="30" y="50" width="40" height="40" rx="4" fill="#334155" stroke="#94a3b8" strokeWidth="2" />
+            <rect x="38" y="60" width="8" height="8" rx="2" fill="#38bdf8" />
+            <rect x="54" y="60" width="8" height="8" rx="2" fill="#38bdf8" />
+            <rect x="42" y="75" width="16" height="4" fill="#0f172a" />
+            <line x1="50" y1="50" x2="50" y2="35" stroke="#94a3b8" strokeWidth="2" />
+            <circle cx="50" cy="32" r="4" fill="#ef4444" />
+          </>
+        )}
+
+        {avatarId === 'bot_2' && (
+          <>
+            <rect width="100" height="120" fill="#0f172a" />
+            <path d="M 35 120 L 35 100 L 65 100 L 65 120 Z" fill="#475569" />
+            <circle cx="50" cy="65" r="22" fill="#1e293b" stroke="#cbd5e1" strokeWidth="2" />
+            <circle cx="50" cy="60" r="10" fill="#020617" />
+            <circle cx="50" cy="60" r="4" fill="#22c55e" />
+            <path d="M 35 65 A 15 15 0 0 0 65 65" fill="none" stroke="#64748b" strokeWidth="2" />
+            <path d="M 20 65 L 28 65 M 72 65 L 80 65" stroke="#cbd5e1" strokeWidth="3" />
+          </>
+        )}
+
+        {avatarId === 'bot_3' && (
+          <>
+            <rect width="100" height="120" fill="#312e81" />
+            <path d="M 42 120 L 42 105 L 58 105 L 58 120 Z" fill="#94a3b8" />
+            <rect x="25" y="45" width="50" height="35" rx="2" fill="#0f172a" stroke="#64748b" strokeWidth="2" />
+            <path d="M 30 65 L 40 65 L 45 55 L 55 75 L 60 65 L 70 65" fill="none" stroke="#f43f5e" strokeWidth="2" />
+            <circle cx="20" cy="62" r="3" fill="#fbbf24" />
+            <circle cx="80" cy="62" r="3" fill="#fbbf24" />
+            <line x1="40" y1="45" x2="35" y2="30" stroke="#64748b" strokeWidth="2" />
+            <line x1="60" y1="45" x2="65" y2="30" stroke="#64748b" strokeWidth="2" />
+          </>
+        )}
+
+        {avatarId === 'bot_4' && (
+          <>
+            <rect width="100" height="120" fill="#171717" />
+            <path d="M 30 120 L 35 90 L 65 90 L 70 120 Z" fill="#525252" />
+            <polygon points="50,40 25,75 75,75" fill="#262626" stroke="#a3a3a3" strokeWidth="2" />
+            <circle cx="50" cy="60" r="6" fill="#eab308" />
+            <line x1="42" y1="70" x2="58" y2="70" stroke="#171717" strokeWidth="2" />
+            <circle cx="50" cy="35" r="5" fill="#3b82f6" />
           </>
         )}
       </svg>

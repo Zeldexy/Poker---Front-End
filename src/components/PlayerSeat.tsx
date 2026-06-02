@@ -6,7 +6,6 @@
 import React from 'react';
 import { Player, Card } from '../types';
 import { PlayerAvatar } from './PlayerAvatar';
-import { evaluate7CardHand } from '../pokerEngine';
 
 interface PlayerSeatProps {
   player: Player;
@@ -388,12 +387,6 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
   // Resolve position cleanly based on seat mapping
   const currentPos = positionMap8[seatIndex] || positionMap8[0];
 
-  // Evaluate pocket hand strength for helpful details and badges
-  const handEval = React.useMemo(() => {
-    if (player.isFolded || player.cards.length === 0) return null;
-    return evaluate7CardHand(player.cards, communityCards);
-  }, [player.cards, player.isFolded, communityCards]);
-
   const hasDealt = player.cards.length === 2 && !player.isFolded;
 
   return (
@@ -412,6 +405,13 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
           <div
             className="absolute -inset-2 rounded-xl bg-amber-500/10 border-4 animate-gold-glow blur-[1px] pointer-events-none"
           />
+        )}
+
+        {/* BOT Badge */}
+        {player.isBot && (
+          <div className="absolute -top-5 bg-[#1e293b] text-slate-400 border border-slate-700 text-[8px] px-2 py-0.5 rounded font-mono font-bold uppercase tracking-widest shadow-sm z-50">
+            BOT
+          </div>
         )}
 
         {/* Outer Box Structure matching image exactly: Name top, Photo middle, Balance bottom */}
@@ -443,16 +443,15 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
         {/* Pocket Cards layout Overlay */}
         {hasDealt && (
           <div
-            className={`absolute flex -space-x-3 transition-all duration-300 z-40 ${player.isBot
-                ? (seatIndex === 5 || seatIndex === 6 || seatIndex === 7
-                  ? 'left-[98px] top-[24px]' // Left side bots: cards completely to the right of the seat box
-                  : 'right-[98px] top-[24px]') // Right side bots: cards completely to the left of the seat box
-                : 'left-1/2 -top-11 -translate-x-1/2 rotate-[2deg] scale-110' // Active player bottom front overlap fanned
+            className={`absolute flex -space-x-3 transition-all duration-300 z-40 ${
+                seatIndex >= 4 && seatIndex <= 7
+                  ? 'left-[98px] top-[24px]' // Left side: cards completely to the right of the seat box
+                  : 'right-[98px] top-[24px]' // Right side: cards completely to the left of the seat box
               }`}
           >
             {player.cards.map((card, cidx) => {
-              // We reveal bot cards: if developer explicitly activates showCardsFaceUp (Showdown phase) and bot has not folded
-              const isFaceUp = !player.isBot || showCardsFaceUp;
+              // We reveal cards if the backend sent them (player.hasVisibleCards) or if it's explicitly showdown
+              const isFaceUp = player.hasVisibleCards || showCardsFaceUp;
               const isWinning = winningCards.some(wc => wc.suit === card.suit && wc.rank === card.rank);
 
               // Apply V-shape fanning rotation to the cards to look like they are hand-held
@@ -514,13 +513,6 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
             </div>
           )}
         </div>
-
-        {/* Micro overlay showing helper hand description for human player */}
-        {!player.isBot && hasDealt && handEval && (
-          <div className="absolute -top-16 bg-emerald-950/95 border border-emerald-400/50 text-[9px] text-emerald-300 font-sans px-1.5 py-0.5 rounded shadow-lg pointer-events-none whitespace-nowrap z-50">
-            {handEval.label}
-          </div>
-        )}
 
       </div>
     </div>
