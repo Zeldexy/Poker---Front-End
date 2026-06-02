@@ -1,0 +1,6 @@
+{
+  "name": "Texas Hold'em Poker",
+  "description": "A visually stunning, fully interactive No-Limit Texas Hold'em poker game modeled exactly after tournament board graphics with integrated bot competitors.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
