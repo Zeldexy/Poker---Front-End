@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { PokerTable } from './components/PokerTable';
 import { PokerControls } from './components/PokerControls';
 import { Coins, Play, Users, Globe, X, Sliders, Copy, Link, LogOut } from 'lucide-react';
@@ -119,6 +119,14 @@ export default function App() {
     leaveTable,
   } = usePokerGame({ gameId, token });
 
+  const resetTableSession = useCallback(() => {
+    setGameId(null);
+    setRoomCode('');
+    setToken(null);
+    setIsHost(false);
+    setCurrentScreen('landing');
+  }, []);
+
   // Handle errors
   useEffect(() => {
     if (error) {
@@ -129,14 +137,13 @@ export default function App() {
   // Handle socket closed by backend (e.g., host leaves)
   useEffect(() => {
     if (socketClosed && currentScreen !== 'landing') {
-      setGameId(null);
-      setToken(null);
-      setCurrentScreen('landing');
+      resetTableSession();
     }
-  }, [socketClosed, currentScreen]);
+  }, [socketClosed, currentScreen, resetTableSession]);
 
   // Navigate to game when game starts
   useEffect(() => {
+    if (!gameId || socketClosed) return;
     if (lobby && lobby.status === 'running') {
       setCurrentScreen('game');
     } else if (lobby && lobby.status === 'lobby') {
@@ -144,7 +151,7 @@ export default function App() {
     } else if (gameState && currentScreen !== 'game') {
       setCurrentScreen('game');
     }
-  }, [lobby, gameState, currentScreen]);
+  }, [gameId, socketClosed, lobby, gameState, currentScreen]);
 
   const handleCreateRoom = async () => {
     try {
@@ -184,8 +191,21 @@ export default function App() {
     }
   };
 
-  const handleLeave = () => {
-    leaveTable();
+  const handleLeave = async () => {
+    const currentGameId = gameId;
+    const currentToken = token;
+    const leftViaSocket = leaveTable();
+
+    if (!leftViaSocket) {
+      resetTableSession();
+      if (currentGameId && currentToken) {
+        try {
+          await api.leaveTable(currentGameId, currentToken);
+        } catch (err) {
+          console.error('Failed to leave table via REST fallback', err);
+        }
+      }
+    }
   };
 
   const handleKick = async (memberId: string) => {

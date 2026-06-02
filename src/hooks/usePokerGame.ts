@@ -30,13 +30,25 @@ export function usePokerGame({ gameId, token }: UsePokerGameOptions) {
 
   const wsRef = useRef<WebSocket | null>(null);
 
+  const clearTableState = useCallback(() => {
+    setLobby(null);
+    setGameState(null);
+    setYourSeat(null);
+    setYourTurn(null);
+    setLogs([]);
+    setWinner(null);
+    setError(null);
+    setHandResult(null);
+  }, []);
+
   useEffect(() => {
+    clearTableState();
     setSocketClosed(false); // Reset socket closed state when game changes
     if (!gameId) return;
 
-    let wsUrl = `${API_BASE_URL.replace('http', 'ws')}/api/tables/${gameId}/ws`;
+    let wsUrl = `${API_BASE_URL.replace(/^http/, 'ws')}/api/tables/${gameId}/ws`;
     if (token) {
-      wsUrl += `?token=${token}`;
+      wsUrl += `?token=${encodeURIComponent(token)}`;
     }
 
     const ws = new WebSocket(wsUrl);
@@ -82,6 +94,9 @@ export function usePokerGame({ gameId, token }: UsePokerGameOptions) {
             // Auto clear error after 3s
             setTimeout(() => setError(null), 3000);
             break;
+          case 'left':
+            setSocketClosed(true);
+            break;
         }
       } catch (err) {
         console.error('Failed to parse WS message', err);
@@ -90,6 +105,9 @@ export function usePokerGame({ gameId, token }: UsePokerGameOptions) {
 
     ws.onclose = (ev) => {
       console.log('WS closed:', ev.code);
+      if (wsRef.current === ws) {
+        wsRef.current = null;
+      }
       if (!intentionalClose) {
         setSocketClosed(true);
       }
@@ -97,10 +115,14 @@ export function usePokerGame({ gameId, token }: UsePokerGameOptions) {
 
     return () => {
       intentionalClose = true;
-      ws.close();
-      wsRef.current = null;
+      if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+        ws.close();
+      }
+      if (wsRef.current === ws) {
+        wsRef.current = null;
+      }
     };
-  }, [gameId, token]);
+  }, [gameId, token, clearTableState]);
 
   const sendAction = useCallback((action: 'fold' | 'check' | 'call' | 'raise' | 'all in', amount: number = 0) => {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
@@ -108,10 +130,13 @@ export function usePokerGame({ gameId, token }: UsePokerGameOptions) {
     }
   }, []);
 
-  const leaveTable = useCallback(() => {
+  const leaveTable = useCallback((): boolean => {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({ type: 'leave' }));
+      return true;
     }
+    setSocketClosed(true);
+    return false;
   }, []);
 
   return {

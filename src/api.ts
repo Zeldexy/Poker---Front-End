@@ -3,10 +3,18 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-// BASE URL for API requests dynamically set based on the host
+// BASE URL for API requests. Set VITE_API_BASE_URL in production when the
+// backend is hosted separately from the Vercel frontend.
 const protocol = window.location.protocol;
 const hostname = window.location.hostname;
-export const API_BASE_URL = `${protocol}//${hostname}:8000`;
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
+const localApiBaseUrl = `${protocol}//${hostname}:8000`;
+const defaultApiBaseUrl =
+  hostname === 'localhost' || hostname === '127.0.0.1'
+    ? localApiBaseUrl
+    : window.location.origin;
+
+export const API_BASE_URL = (configuredApiBaseUrl || defaultApiBaseUrl).replace(/\/$/, '');
 
 export interface LobbyMember {
   id: string;
@@ -91,7 +99,11 @@ export interface ErrorMessage {
   message: string;
 }
 
-export type WsMessage = LobbySnapshot | StateMessage | LogMessage | YourTurnMessage | GameOverMessage | ErrorMessage;
+export interface LeftMessage {
+  type: 'left';
+}
+
+export type WsMessage = LobbySnapshot | StateMessage | LogMessage | YourTurnMessage | GameOverMessage | ErrorMessage | LeftMessage;
 
 export interface JoinResponse {
   game_id: string;
@@ -178,6 +190,16 @@ export const api = {
       body: JSON.stringify({ host_token }),
     });
     if (!res.ok) throw new Error('Failed to deal hand');
+    return res.json();
+  },
+
+  leaveTable: async (game_id: string, token: string): Promise<{ ok: boolean }> => {
+    const res = await fetch(`${API_BASE_URL}/api/tables/${game_id}/leave`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+    });
+    if (!res.ok) throw new Error('Failed to leave table');
     return res.json();
   },
 };
