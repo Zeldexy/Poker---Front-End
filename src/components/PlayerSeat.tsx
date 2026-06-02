@@ -16,33 +16,63 @@ interface PlayerSeatProps {
   isDealer: boolean;
   communityCards: Card[];
   showCardsFaceUp: boolean; // True at showdown for remaining players
+  winningCards?: Card[];
+  isWinner?: boolean;
 }
 
-// Convert card suits to crisp, scalable vector symbols
+/// Convert card suits to crisp, scalable vector symbols with premium 3D-effect gradients
 export const SuitVector: React.FC<{ suit: string; className?: string }> = ({ suit, className = 'w-4 h-4' }) => {
   switch (suit) {
-    case 'h': // Hearts
+    case 'h': // Hearts (Premium Ruby-to-Rose Gradient)
       return (
-        <svg viewBox="0 0 24 24" fill="currentColor" className={`${className} text-red-500`}>
+        <svg viewBox="0 0 24 24" className={`${className} block`} fill="url(#suit-heart-grad)">
+          <defs>
+            <linearGradient id="suit-heart-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#F43F5E" />
+              <stop offset="40%" stopColor="#E11D48" />
+              <stop offset="100%" stopColor="#9F1239" />
+            </linearGradient>
+          </defs>
           <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
         </svg>
       );
-    case 'd': // Diamonds
+    case 'd': // Diamonds (Premium Coral-to-Crimson Gradient)
       return (
-        <svg viewBox="0 0 24 24" fill="currentColor" className={`${className} text-red-500`}>
+        <svg viewBox="0 0 24 24" className={`${className} block`} fill="url(#suit-diamond-grad)">
+          <defs>
+            <linearGradient id="suit-diamond-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#FB7185" />
+              <stop offset="40%" stopColor="#E11D48" />
+              <stop offset="100%" stopColor="#9F1239" />
+            </linearGradient>
+          </defs>
           <path d="M12 2L2 12l10 10 10-10L12 2z" />
         </svg>
       );
-    case 's': // Spades
+    case 's': // Spades (Premium Cool Slate-to-Midnight-Black Gradient)
       return (
-        <svg viewBox="0 0 24 24" fill="currentColor" className={`${className} text-slate-900`}>
-          <path d="M12 2C9 6.5 5 9.5 5 12.5c0 3.5 3 5.5 7 5.5s7-2 7-5.5c0-3-4-6-7-10.5zm0 18c-1.5 0-3-.5-3-1h6c0 .5-1.5 1-3 1z" />
+        <svg viewBox="0 0 16 16" className={`${className} block`} fill="url(#suit-spade-grad)">
+          <defs>
+            <linearGradient id="suit-spade-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#64748B" />
+              <stop offset="55%" stopColor="#1E293B" />
+              <stop offset="100%" stopColor="#0F172A" />
+            </linearGradient>
+          </defs>
+          <path d="M7.184 11.246A3.5 3.5 0 0 1 1 9c0-1.602 1.14-2.633 2.66-4.008C4.986 3.792 6.602 2.33 8 0c1.398 2.33 3.014 3.792 4.34 4.992C13.86 6.367 15 7.398 15 9a3.5 3.5 0 0 1-6.184 2.246 19.92 19.92 0 0 0 1.582 2.907c.231.35-.02.847-.438.847H6.04c-.419 0-.67-.497-.438-.847a19.919 19.919 0 0 0 1.582-2.907z" />
         </svg>
       );
-    case 'c': // Clubs
+    case 'c': // Clubs (Premium Charcoal-to-Obsidian Gradient)
       return (
-        <svg viewBox="0 0 24 24" fill="currentColor" className={`${className} text-slate-900`}>
-          <path d="M12 8.5a3.5 3.5 0 003.5-3.5 3.5 3.5 0 00-6.13-2.3 3.5 3.5 0 00-6.12 2.3 3.5 3.5 0 003.5 3.5c-.5 0-1 .5-1 1a3.5 3.5 0 003.5 3.5 3.5 3.5 0 003.5-3.5c0-.5-.5-1-1-1zM12 18V14.5c.8 0 1.5-.7 1.5-1.5h-3c0 .8.7 1.5 1.5 1.5v3.5h-2v1.5h6v-1.5h-2z" />
+        <svg viewBox="0 0 20 24" className={`${className} block`} fill="url(#suit-club-grad)">
+          <defs>
+            <linearGradient id="suit-club-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#64748B" />
+              <stop offset="55%" stopColor="#1E293B" />
+              <stop offset="100%" stopColor="#0F172A" />
+            </linearGradient>
+          </defs>
+          <path d="M5 5a5 5 0 1 0 10 0a5 5 0 1 0 -10 0 M0 13a5 5 0 1 0 10 0a5 5 0 1 0 -10 0 M10 13a5 5 0 1 0 10 0a5 5 0 1 0 -10 0 M6 24h8Q9 18 12 8H8Q11 18 6 24Z" />
         </svg>
       );
     default:
@@ -148,120 +178,188 @@ const getPipsForRank = (rank: number): Pip[] => {
         { x: 25, y: 85, rotate: true, scale: 0.82 },
         { x: 75, y: 85, rotate: true, scale: 0.82 }
       ];
-    case 14: // Ace
-      return [
-        { x: 50, y: 50, scale: 2.2 }
-      ];
     default:
       return [];
   }
 };
 
+// Ornate dual-tone graphics for Jacks, Queens, and Kings (Gradients match suit, no gold)
 const CourtCardArt: React.FC<{ rank: number; suit: string }> = ({ rank, suit }) => {
   const isRed = suit === 'h' || suit === 'd';
-  const colorClass = isRed ? 'text-red-600/90' : 'text-slate-800/95';
-  const borderColor = isRed ? 'border-red-600/10 bg-red-50/5' : 'border-slate-800/10 bg-slate-50/5';
+  const suitColorClass = isRed ? 'text-rose-600' : 'text-slate-800';
+  const borderColor = 'border-slate-200/80 bg-slate-500/[0.02]';
+  const fillGrad = suit === 'h' ? 'url(#suit-heart-grad)' : suit === 'd' ? 'url(#suit-diamond-grad)' : suit === 's' ? 'url(#suit-spade-grad)' : 'url(#suit-club-grad)';
 
   let svgPath = '';
 
-  if (rank === 11) { // Jack
-    // Knight motif
-    svgPath = "M12 2a5 5 0 00-5 5v1a4 4 0 003.5 3.96V19l-3 1.5v1.5h9v-1.5l-3-1.5v-7.04a4 4 0 003.5-3.96V7a5 5 0 00-5-5zm0 13l-1.5 2h3L12 15zm-2-8a2 2 0 114 0c0 .65-.3 1.2-.8 1.5H10.8c-.5-.3-.8-.85-.8-1.5z";
-  } else if (rank === 12) { // Queen
-    // Tiara/Crown motif
-    svgPath = "M12 3l3 4.5 4.5-3-2 7.5H6.5l-2-7.5 4.5 3L12 3zm-6 16v1h12v-1H6zm6-1.5c.55 0 1-.45 1-1s-.45-1-1-1-1 .45-1 1 .45 1 1 1z";
-  } else if (rank === 13) { // King
-    // Rich King crown motif
-    svgPath = "M5 8.5l4-3 3 5 3-5 4 3L17.5 15h-11L5 8.5zm1 8.5v1h12v-1H6z";
+  if (rank === 11) { // Jack: Standard medieval/knightly shield
+    svgPath = "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z";
+  } else if (rank === 12) { // Queen: Classic jeweled tiara/queen crown
+    svgPath = "M12 6.5L15.5 12L20.5 9L18.5 18H5.5L3.5 9L8.5 12L12 6.5z M12 5.5a0.8 0.8 0 1 1 0-1.6 0.8 0.8 0 0 1 0 1.6z M20.5 8a0.8 0.8 0 1 1 0-1.6 0.8 0.8 0 0 1 0 1.6z M3.5 8a0.8 0.8 0 1 1 0-1.6 0.8 0.8 0 0 1 0 1.6z";
+  } else if (rank === 13) { // King: Traditional royal imperial crown
+    svgPath = "M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z";
   }
 
   return (
-    <div className={`absolute inset-y-[13%] inset-x-[18%] border ${borderColor} rounded overflow-hidden flex flex-col justify-between p-0.5 md:p-1`}>
+    <div className={`absolute inset-y-[12%] inset-x-[16%] border ${borderColor} rounded flex flex-col justify-between p-0.5 md:p-1`}>
       {/* Symmetrical double head court art */}
-      <div className={`w-full flex-1 flex flex-col items-center justify-center opacity-90 ${colorClass}`}>
-        <svg viewBox="0 0 24 24" fill="currentColor" className="w-[85%] h-[85%] max-w-[28px] max-h-[28px]">
-          <path d={svgPath} />
+      <div className="w-full flex-1 flex flex-col items-center justify-center relative">
+        <SuitVector suit={suit} className="absolute w-[45%] h-[45%] opacity-[0.05] pointer-events-none inset-0 m-auto" />
+        <svg viewBox="0 0 24 24" className="w-[85%] h-[85%] max-w-[28px] max-h-[28px] block filter drop-shadow-sm relative z-10">
+          <path d={svgPath} fill={fillGrad} />
         </svg>
       </div>
       {/* Visual symmetric mirror line */}
-      <div className="w-full border-t border-dashed border-amber-500/20 my-0.5"></div>
-      <div className={`w-full flex-1 flex flex-col items-center justify-center scale-y-[-1] opacity-90 ${colorClass}`}>
-        <svg viewBox="0 0 24 24" fill="currentColor" className="w-[85%] h-[85%] max-w-[28px] max-h-[28px]">
-          <path d={svgPath} />
+      <div className="w-[90%] mx-auto border-t border-dashed border-slate-200 my-0.5"></div>
+      <div className="w-full flex-1 flex flex-col items-center justify-center scale-y-[-1] relative">
+        <SuitVector suit={suit} className="absolute w-[45%] h-[45%] opacity-[0.05] pointer-events-none inset-0 m-auto" />
+        <svg viewBox="0 0 24 24" className="w-[85%] h-[85%] max-w-[28px] max-h-[28px] block filter drop-shadow-sm relative z-10">
+          <path d={svgPath} fill={fillGrad} />
         </svg>
       </div>
     </div>
   );
 };
 
-export const PokerCard: React.FC<{ card: Card; isFaceUp: boolean; className?: string }> = ({ card, isFaceUp, className = '' }) => {
-  if (!isFaceUp) {
-    // Beautiful exact purple backing card visual pattern as in the attached image
-    return (
-      <div className={`aspect-[5/7] rounded shadow-md bg-indigo-700 border border-indigo-400 p-0.5 flex flex-col justify-between ${className}`} style={{ boxShadow: '1px 2px 4px rgba(0,0,0,0.4)' }}>
-        <div className="w-full h-full rounded bg-indigo-900 border border-indigo-500 overflow-hidden flex flex-col items-center justify-center p-0.5" style={{ backgroundImage: 'radial-gradient(#312e81 30%, transparent 31%), radial-gradient(#4f46e5 30%, transparent 31%)', backgroundSize: '4px 4px', backgroundPosition: '0 0, 2px 2px' }}>
-          {/* Accent diamond in center of card back */}
-          <div className="w-2.5 h-2.5 bg-purple-500 border border-indigo-300 rounded-sm rotate-45 flex items-center justify-center">
-            <div className="w-1 h-1 bg-white rotate-45" />
-          </div>
-        </div>
+/// Simple centerpiece layout for Ace cards - large centered suit icon with no outlines
+const AceCenterArt: React.FC<{ suit: string }> = ({ suit }) => {
+  return (
+    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+      <div className="w-6 h-6 md:w-7 h-7 flex items-center justify-center">
+        <SuitVector suit={suit} className="w-full h-full block" />
       </div>
-    );
-  }
+    </div>
+  );
+};
 
+export const PokerCard: React.FC<{ card: Card; isFaceUp: boolean; className?: string; isWinningCard?: boolean }> = ({ card, isFaceUp, className = '', isWinningCard = false }) => {
   const isRed = card.suit === 'h' || card.suit === 'd';
-  const suitColorClass = isRed ? 'text-red-500' : 'text-slate-900';
+  const suitColorClass = isRed ? 'text-rose-600' : 'text-slate-900';
   const pips = getPipsForRank(card.rank);
   const isCourt = card.rank >= 11 && card.rank <= 13;
+  const isAce = card.rank === 14;
 
   return (
     <div
       name="poker-card-element"
-      className={`relative aspect-[5/7] bg-white rounded border border-neutral-300 shadow-md flex flex-col select-none ${className}`}
-      style={{ boxShadow: '1.5px 2.5px 5px rgba(0,0,0,0.3)' }}
+      className={`relative aspect-[5/7] perspective-1000 select-none ${className} ${isWinningCard ? 'animate-gold-glow scale-105 z-30' : 'hover:-translate-y-1 hover:shadow-xl transition-all duration-300'
+        }`}
+      style={{
+        transformStyle: 'preserve-3d',
+      }}
     >
-      {/* Top Left Corner Index */}
-      <div className="absolute top-[4%] left-[4%] flex flex-col items-center leading-none p-0.5 z-10">
-        <span className={`font-mono font-black text-[10px] min-[375px]:text-xs md:text-sm tracking-tighter ${suitColorClass}`}>
-          {formatRank(card.rank)}
-        </span>
-        <SuitVector suit={card.suit} className="w-2 h-2 min-[375px]:w-2.5 min-[375px]:h-2.5 mt-0.5" />
-      </div>
+      {/* 3D Flipper Container */}
+      <div
+        className={`w-full h-full relative preserve-3d duration-500 transition-transform ${isFaceUp ? '' : 'rotate-y-180'
+          }`}
+      >
+        {/* CARD FRONT FACE */}
+        <div
+          className={`absolute inset-0 w-full h-full rounded border bg-gradient-to-br from-white via-neutral-50 to-neutral-100 shadow-md flex flex-col backface-hidden ${isWinningCard ? 'border-amber-400' : 'border-neutral-200'
+            }`}
+          style={{
+            transform: 'translateZ(1px)',
+            boxShadow: isWinningCard
+              ? 'none' /* Handled by glowing keyframes */
+              : 'inset 0 1px 2.5px rgba(255,255,255,0.9), 1.5px 2.5px 5px rgba(0,0,0,0.25)',
+          }}
+        >
+          {/* Satin/linen gloss overlay */}
+          <div className="absolute inset-0 rounded bg-gradient-to-tr from-transparent via-white/5 to-white/12 pointer-events-none" />
 
-      {/* Middle Grid of Pips or Court Art */}
-      {isCourt ? (
-        <CourtCardArt rank={card.rank} suit={card.suit} />
-      ) : (
-        <div className="absolute inset-y-[13%] inset-x-[18%] pointer-events-none">
-          {pips.map((pip, idx) => {
-            const scale = pip.scale || 1.0;
-            return (
-              <div
-                key={idx}
-                className="absolute transform -translate-x-1/2 -translate-y-1/2"
-                style={{
-                  left: `${pip.x}%`,
-                  top: `${pip.y}%`,
-                  transform: `translate(-50%, -50%) scale(${scale}) ${pip.rotate ? 'rotate(180deg)' : ''}`,
-                }}
-              >
-                <SuitVector suit={card.suit} className="w-2 h-2 min-[375px]:w-2.5 min-[375px]:h-2.5 md:w-3.5 md:h-3.5" />
-              </div>
-            );
-          })}
+          {/* Top Left Corner Index */}
+          <div className="absolute top-[4%] left-[4%] md:top-[5%] md:left-[5%] flex flex-col items-center leading-none z-10">
+            <span className={`font-sans font-black text-[11px] min-[375px]:text-xs md:text-sm tracking-tight ${suitColorClass}`}>
+              {formatRank(card.rank)}
+            </span>
+            <SuitVector suit={card.suit} className="w-2 h-2 min-[375px]:w-2.5 min-[375px]:h-2.5 mt-0.5" />
+          </div>
+
+          {/* Center Art */}
+          {isCourt ? (
+            <CourtCardArt rank={card.rank} suit={card.suit} />
+          ) : isAce ? (
+            <AceCenterArt suit={card.suit} />
+          ) : (
+            <div className="absolute inset-y-[18%] inset-x-[23%] md:inset-y-[15%] md:inset-x-[21%] pointer-events-none">
+              {pips.map((pip, idx) => {
+                const isRed = card.suit === 'h' || card.suit === 'd';
+                const isLowCard = card.rank >= 2 && card.rank <= 4;
+                const lowCardScale = isLowCard ? (card.rank === 4 && isRed ? 1.15 : 1.35) : 1.0;
+                const scale = (pip.scale || 1.0) * (isRed ? 1.2 : 1.0) * lowCardScale;
+                return (
+                  <div
+                    key={idx}
+                    className="absolute w-1.5 h-1.5 min-[375px]:w-2 min-[375px]:h-2 md:w-2.5 md:h-2.5 flex items-center justify-center"
+                    style={{
+                      left: `${pip.x}%`,
+                      top: `${pip.y}%`,
+                      transform: `translate(-50%, -50%) scale(${scale}) ${pip.rotate ? 'rotate(180deg)' : ''}`,
+                    }}
+                  >
+                    <SuitVector suit={card.suit} className="w-full h-full block" />
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Bottom Right Corner Index (Rotated) */}
+          <div className="absolute bottom-[4%] right-[4%] md:bottom-[5%] md:right-[5%] rotate-180 flex flex-col items-center leading-none z-10">
+            <span className={`font-sans font-black text-[11px] min-[375px]:text-xs md:text-sm tracking-tight ${suitColorClass}`}>
+              {formatRank(card.rank)}
+            </span>
+            <SuitVector suit={card.suit} className="w-2 h-2 min-[375px]:w-2.5 min-[375px]:h-2.5 mt-0.5" />
+          </div>
         </div>
-      )}
 
-      {/* Bottom Right Corner Index (Rotated) */}
-      <div className="absolute bottom-[4%] right-[4%] rotate-180 flex flex-col items-center leading-none p-0.5 z-10">
-        <span className={`font-mono font-black text-[10px] min-[375px]:text-xs md:text-sm tracking-tighter ${suitColorClass}`}>
-          {formatRank(card.rank)}
-        </span>
-        <SuitVector suit={card.suit} className="w-2 h-2 min-[375px]:w-2.5 min-[375px]:h-2.5 mt-0.5" />
+        {/* CARD BACK FACE (Flipped) - Navy and Silver mandala backing (NO GOLD) */}
+        <div
+          className="absolute inset-0 w-full h-full rounded border border-slate-700 bg-[#0b0f19] p-0.5 flex flex-col backface-hidden"
+          style={{
+            transform: 'rotateY(180deg) translateZ(1px)',
+            boxShadow: '1.5px 2.5px 5px rgba(0,0,0,0.3)',
+          }}
+        >
+          {/* Silver foiled border margin */}
+          <div className="w-full h-full rounded border border-slate-500/20 bg-gradient-to-br from-slate-900 via-indigo-950/70 to-slate-900 overflow-hidden flex flex-col items-center justify-center p-1 relative">
+            {/* Subtle repeating grid background */}
+            <div
+              className="absolute inset-0 opacity-10 pointer-events-none"
+              style={{
+                backgroundImage: 'radial-gradient(#94a3b8 1px, transparent 1px)',
+                backgroundSize: '8px 8px',
+              }}
+            />
+
+            {/* Corner silver diamond accents */}
+            <div className="absolute top-1 left-1 w-1.5 h-1.5 border-t border-l border-slate-400/30 rounded-tl-sm" />
+            <div className="absolute top-1 right-1 w-1.5 h-1.5 border-t border-r border-slate-400/30 rounded-tr-sm" />
+            <div className="absolute bottom-1 left-1 w-1.5 h-1.5 border-b border-l border-slate-400/30 rounded-bl-sm" />
+            <div className="absolute bottom-1 right-1 w-1.5 h-1.5 border-b border-r border-slate-400/30 rounded-br-sm" />
+
+            {/* Ornate Silver Mandala in Center */}
+            <svg viewBox="0 0 100 140" className="w-[85%] h-[85%] text-slate-400/25 shrink-0" fill="none" stroke="currentColor" strokeWidth="0.8">
+              {/* Concentric rings */}
+              <circle cx="50" cy="70" r="32" strokeDasharray="3 3" />
+              <circle cx="50" cy="70" r="26" />
+              <circle cx="50" cy="70" r="20" />
+              <circle cx="50" cy="70" r="6" strokeWidth="0.5" />
+              {/* Star / Rosette shapes */}
+              <path d="M50 35 L50 105 M15 70 L85 70" strokeWidth="0.5" />
+              <path d="M25 45 L75 95 M25 95 L75 45" strokeWidth="0.5" />
+              <polygon points="50,42 54,70 50,98 46,70" strokeWidth="0.5" fill="currentColor" fillOpacity="0.03" />
+              <polygon points="22,70 50,66 78,70 50,74" strokeWidth="0.5" fill="currentColor" fillOpacity="0.03" />
+              {/* Central small diamond shape */}
+              <polygon points="50,66 54,70 50,74 46,70" fill="currentColor" fillOpacity="0.1" />
+            </svg>
+          </div>
+        </div>
       </div>
     </div>
   );
 };
+
 
 export const PlayerSeat: React.FC<PlayerSeatProps> = ({
   player,
@@ -271,18 +369,20 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
   isDealer,
   communityCards,
   showCardsFaceUp,
+  winningCards = [],
+  isWinner = false,
 }) => {
   // Exact 2D absolute mapping coordinates matching a real 8-max elliptical table layout
   // percentages: { left: X%, top: Y% }
   const positionMap8: Record<number, { left: string; top: string; translate: string }> = {
-    0: { left: '50%', top: '78%', translate: '-translate-x-1/2 -translate-y-1/2' }, // Mega Bullets (Bottom Center)
-    1: { left: '76%', top: '74%', translate: '-translate-x-1/2 -translate-y-1/2' }, // Dazzling C... (Bottom Right)
-    2: { left: '88%', top: '51%', translate: '-translate-x-1/2 -translate-y-1/2' }, // Cool Express curly (Right Mid)
-    3: { left: '86%', top: '27%', translate: '-translate-x-1/2 -translate-y-1/2' }, // Joe R. (Right Upper)
-    4: { left: '71%', top: '15%', translate: '-translate-x-1/2 -translate-y-1/2' }, // Lefty C. (Top Right)
-    5: { left: '29%', top: '15%', translate: '-translate-x-1/2 -translate-y-1/2' }, // Lulu P. (Top Left)
-    6: { left: '13%', top: '28%', translate: '-translate-x-1/2 -translate-y-1/2' }, // Cash Bucks (Left Upper)
-    7: { left: '11%', top: '53%', translate: '-translate-x-1/2 -translate-y-1/2' }, // Texas Gravy (Left Lower)
+    0: { left: '50%', top: '82%', translate: '-translate-x-1/2 -translate-y-1/2' }, // Bottom Center
+    1: { left: '78%', top: '71%', translate: '-translate-x-1/2 -translate-y-1/2' }, // Bottom Right
+    2: { left: '89%', top: '48%', translate: '-translate-x-1/2 -translate-y-1/2' }, // Right Mid
+    3: { left: '78%', top: '24%', translate: '-translate-x-1/2 -translate-y-1/2' }, // Top Right
+    4: { left: '50%', top: '14%', translate: '-translate-x-1/2 -translate-y-1/2' }, // Top Center
+    5: { left: '22%', top: '24%', translate: '-translate-x-1/2 -translate-y-1/2' }, // Top Left
+    6: { left: '11%', top: '48%', translate: '-translate-x-1/2 -translate-y-1/2' }, // Left Mid
+    7: { left: '22%', top: '71%', translate: '-translate-x-1/2 -translate-y-1/2' }, // Bottom Left
   };
 
   // Resolve position cleanly based on seat mapping
@@ -306,12 +406,11 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
       }}
     >
       <div className="relative flex flex-col items-center">
-        
-        {/* Glow Active Circle around active player, exactly like the image countdown */}
-        {isActiveTurn && (
-          <div 
-            className="absolute -inset-2 rounded-xl bg-amber-500/10 border-4 border border-amber-400/90 animate-pulse blur-[1px] pointer-events-none"
-            style={{ boxShadow: '0 0 12px rgba(251,191,36,0.5)' }}
+
+        {/* Glow Active Circle around active player / winner, exactly like the image countdown */}
+        {(isActiveTurn || isWinner) && (
+          <div
+            className="absolute -inset-2 rounded-xl bg-amber-500/10 border-4 animate-gold-glow blur-[1px] pointer-events-none"
           />
         )}
 
@@ -319,7 +418,7 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
         <div
           className={`flex flex-col w-24 border-2 bg-[#1a202c]/95 border-[#4a5568]/60 overflow-hidden shadow-2xl rounded
             ${player.isFolded ? 'opacity-40 brightness-75' : 'opacity-100'}
-            ${isActiveTurn ? 'ring-2 ring-amber-400 font-bold' : ''}`}
+            ${(isActiveTurn || isWinner) ? 'ring-2 ring-amber-400 font-bold' : ''}`}
         >
           {/* Player Name Banner */}
           <div className="bg-[#2d3748]/90 text-slate-200 text-[10px] font-sans font-semibold py-0.5 px-1 truncate text-center border-b border-[#4a5568]/40">
@@ -329,7 +428,7 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
           {/* Player Avatar */}
           <PlayerAvatar
             avatarId={player.avatarId}
-            isActiveTurn={isActiveTurn}
+            isActiveTurn={isActiveTurn || isWinner}
             className="w-full"
           />
 
@@ -344,21 +443,30 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
         {/* Pocket Cards layout Overlay */}
         {hasDealt && (
           <div
-            className={`absolute flex -space-x-3.5 transition-all duration-300 z-40 ${
-              player.isBot
-                ? 'right-[-14px] top-[14px] rotate-[4deg]' // Bots pocket cards stacked on the right
+            className={`absolute flex -space-x-3 transition-all duration-300 z-40 ${player.isBot
+                ? (seatIndex === 5 || seatIndex === 6 || seatIndex === 7
+                  ? 'left-[98px] top-[24px]' // Left side bots: cards completely to the right of the seat box
+                  : 'right-[98px] top-[24px]') // Right side bots: cards completely to the left of the seat box
                 : 'left-1/2 -top-11 -translate-x-1/2 rotate-[2deg] scale-110' // Active player bottom front overlap fanned
-            }`}
+              }`}
           >
             {player.cards.map((card, cidx) => {
               // We reveal bot cards: if developer explicitly activates showCardsFaceUp (Showdown phase) and bot has not folded
               const isFaceUp = !player.isBot || showCardsFaceUp;
+              const isWinning = winningCards.some(wc => wc.suit === card.suit && wc.rank === card.rank);
+
+              // Apply V-shape fanning rotation to the cards to look like they are hand-held
+              const fanClass = cidx === 0
+                ? 'rotate-[-8deg] origin-bottom-right'
+                : 'rotate-[8deg] origin-bottom-left';
+
               return (
                 <PokerCard
                   key={cidx}
                   card={card}
                   isFaceUp={isFaceUp}
-                  className="w-8 md:w-9 aspect-[5/7]"
+                  isWinningCard={isWinning}
+                  className={`w-12 md:w-14 aspect-[5/7] ${fanClass}`}
                 />
               );
             })}

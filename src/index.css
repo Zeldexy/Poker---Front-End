@@ -26,3 +26,68 @@
 .animate-fade-in {
   animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* 3D Card Flip CSS Utilities */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* Premium Gold Glow Animation for Winning Hand Cards */
+@keyframes goldGlow {
+  0%, 100% {
+    box-shadow: 0 0 10px rgba(251, 191, 36, 0.4), 0 4px 10px rgba(0,0,0,0.15), inset 0 0 4px rgba(251, 191, 36, 0.2);
+    border-color: rgba(251, 191, 36, 0.6);
+  }
+  50% {
+    box-shadow: 0 0 25px rgba(251, 191, 36, 0.9), 0 6px 15px rgba(0,0,0,0.2), inset 0 0 10px rgba(251, 191, 36, 0.4);
+    border-color: rgba(245, 158, 11, 1);
+  }
+}
+
+.animate-gold-glow {
+  animation: goldGlow 2s infinite ease-in-out;
+}
+
+/* Modern browsers: CSS `@property` animation for perfect global synchronization */
+@property --gold-glow-pulse {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@keyframes syncGoldPulse {
+  0%, 100% {
+    --gold-glow-pulse: 0;
+  }
+  50% {
+    --gold-glow-pulse: 1;
+  }
+}
+
+:root {
+  animation: syncGoldPulse 2s infinite ease-in-out;
+}
+
+@supports (container-type: normal) {
+  .animate-gold-glow {
+    animation: none !important; /* Disable individual clocks to prevent drift */
+    border-color: rgba(251, 191, 36, calc(0.6 + 0.4 * var(--gold-glow-pulse))) !important;
+    box-shadow: 0 0 calc(10px + 15px * var(--gold-glow-pulse)) rgba(251, 191, 36, calc(0.4 + 0.5 * var(--gold-glow-pulse))),
+                0 4px 10px rgba(0,0,0,0.15),
+                inset 0 0 calc(4px + 6px * var(--gold-glow-pulse)) rgba(251, 191, 36, calc(0.2 + 0.2 * var(--gold-glow-pulse))) !important;
+  }
+}
+

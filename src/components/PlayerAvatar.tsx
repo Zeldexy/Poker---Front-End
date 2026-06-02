@@ -19,7 +19,7 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({ avatarId, isActiveTu
     >
       {/* Glow highlight if it is active player turn */}
       {isActiveTurn && (
-        <div className="absolute inset-0 border-2 border-amber-400 animate-pulse z-10 pointer-events-none" />
+        <div className="absolute inset-0 border-2 animate-gold-glow z-10 pointer-events-none" />
       )}
 
       {/* SVG Avatars to match the custom high quality casino look of the screenshot */}
