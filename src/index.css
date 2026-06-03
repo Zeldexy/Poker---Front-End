@@ -45,49 +45,79 @@
   transform: rotateY(180deg);
 }
 
-/* Premium Gold Glow Animation for Winning Hand Cards */
-@keyframes goldGlow {
-  0%, 100% {
-    box-shadow: 0 0 10px rgba(251, 191, 36, 0.4), 0 4px 10px rgba(0,0,0,0.15), inset 0 0 4px rgba(251, 191, 36, 0.2);
-    border-color: rgba(251, 191, 36, 0.6);
-  }
-  50% {
-    box-shadow: 0 0 25px rgba(251, 191, 36, 0.9), 0 6px 15px rgba(0,0,0,0.2), inset 0 0 10px rgba(251, 191, 36, 0.4);
-    border-color: rgba(245, 158, 11, 1);
-  }
-}
-
-.animate-gold-glow {
-  animation: goldGlow 2s infinite ease-in-out;
-}
-
-/* Modern browsers: CSS `@property` animation for perfect global synchronization */
+/* ── Synchronized Gold Glow ──────────────────────────────────────────────
+   A single clock on :root animates an inherited, registered custom property.
+   Every gold element (winning hole cards, board cards and the winner's seat)
+   reads that one shared value, so each reaches the climax of its pulse at the
+   exact same instant — no per-element timelines that can drift out of phase. */
 @property --gold-glow-pulse {
   syntax: '<number>';
   inherits: true;
-  initial-value: 0;
+  initial-value: 0.5; /* Static fallback for browsers without @property support */
 }
 
 @keyframes syncGoldPulse {
-  0%, 100% {
-    --gold-glow-pulse: 0;
-  }
-  50% {
-    --gold-glow-pulse: 1;
-  }
+  0%, 100% { --gold-glow-pulse: 0; }
+  50% { --gold-glow-pulse: 1; }
 }
 
 :root {
-  animation: syncGoldPulse 2s infinite ease-in-out;
+  animation: syncGoldPulse 1.8s infinite ease-in-out;
 }
 
-@supports (container-type: normal) {
-  .animate-gold-glow {
-    animation: none !important; /* Disable individual clocks to prevent drift */
-    border-color: rgba(251, 191, 36, calc(0.6 + 0.4 * var(--gold-glow-pulse))) !important;
-    box-shadow: 0 0 calc(10px + 15px * var(--gold-glow-pulse)) rgba(251, 191, 36, calc(0.4 + 0.5 * var(--gold-glow-pulse))),
-                0 4px 10px rgba(0,0,0,0.15),
-                inset 0 0 calc(4px + 6px * var(--gold-glow-pulse)) rgba(251, 191, 36, calc(0.2 + 0.2 * var(--gold-glow-pulse))) !important;
+.animate-gold-glow {
+  border-color: rgba(251, 191, 36, calc(0.55 + 0.45 * var(--gold-glow-pulse)));
+  box-shadow:
+    0 0 calc(8px + 17px * var(--gold-glow-pulse)) rgba(251, 191, 36, calc(0.35 + 0.55 * var(--gold-glow-pulse))),
+    0 4px 10px rgba(0, 0, 0, 0.15),
+    inset 0 0 calc(4px + 7px * var(--gold-glow-pulse)) rgba(251, 191, 36, calc(0.2 + 0.25 * var(--gold-glow-pulse)));
+}
+
+.animate-winner-seat {
+  border-color: rgba(251, 191, 36, calc(0.6 + 0.4 * var(--gold-glow-pulse)));
+  box-shadow:
+    0 0 calc(15px + 15px * var(--gold-glow-pulse)) rgba(251, 191, 36, calc(0.4 + 0.4 * var(--gold-glow-pulse))),
+    0 0 calc(40px + 20px * var(--gold-glow-pulse)) rgba(251, 191, 36, calc(0.15 + 0.15 * var(--gold-glow-pulse)));
+}
+
+/* ── Winner Banner ───────────────────────────────────────────────────────
+   The entry animation only moves Y / scale / blur — horizontal & vertical
+   centering is handled by the fixed flex overlay it lives in. */
+@keyframes winnerBannerIn {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.85);
+    filter: blur(8px);
   }
+  55% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.03);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+.animate-winner-banner-in {
+  animation: winnerBannerIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Winner Banner Glassmorphism Box */
+.winner-banner-box {
+  background: linear-gradient(135deg,
+    rgba(120, 53, 15, 0.65) 0%,
+    rgba(30, 20, 10, 0.78) 50%,
+    rgba(120, 53, 15, 0.55) 100%
+  );
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  border: 1.5px solid rgba(251, 191, 36, 0.35);
+  box-shadow:
+    0 0 30px rgba(251, 191, 36, 0.2),
+    0 8px 32px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 

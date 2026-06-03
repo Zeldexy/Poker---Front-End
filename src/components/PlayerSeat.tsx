@@ -13,7 +13,7 @@ interface PlayerSeatProps {
   totalSeats: number;
   isActiveTurn: boolean;
   isDealer: boolean;
-  communityCards: Card[];
+  communityCards?: Card[];
   showCardsFaceUp: boolean; // True at showdown for remaining players
   winningCards?: Card[];
   isWinner?: boolean;
@@ -400,10 +400,20 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
     >
       <div className="relative flex flex-col items-center">
 
-        {/* Glow Active Circle around active player / winner, exactly like the image countdown */}
-        {(isActiveTurn || isWinner) && (
+        {/* Glow Active Circle around active player */}
+        {isActiveTurn && !isWinner && (
           <div
             className="absolute -inset-2 rounded-xl bg-amber-500/10 border-4 animate-gold-glow blur-[1px] pointer-events-none"
+          />
+        )}
+
+        {/* Winner Gold Glow — more dramatic pulsing highlight */}
+        {isWinner && (
+          <div
+            className="absolute -inset-3 rounded-xl border-4 animate-winner-seat pointer-events-none"
+            style={{
+              background: 'radial-gradient(ellipse at center, rgba(251, 191, 36, 0.15) 0%, transparent 70%)',
+            }}
           />
         )}
 
@@ -416,9 +426,11 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
 
         {/* Outer Box Structure matching image exactly: Name top, Photo middle, Balance bottom */}
         <div
-          className={`flex flex-col w-24 border-2 bg-[#1a202c]/95 border-[#4a5568]/60 overflow-hidden shadow-2xl rounded
+          className={`flex flex-col w-24 border-2 bg-[#1a202c]/95 overflow-hidden shadow-2xl rounded
             ${player.isFolded ? 'opacity-40 brightness-75' : 'opacity-100'}
-            ${(isActiveTurn || isWinner) ? 'ring-2 ring-amber-400 font-bold' : ''}`}
+            ${isWinner ? 'border-amber-400 ring-2 ring-amber-400/60 font-bold' : ''}
+            ${isActiveTurn && !isWinner ? 'border-amber-400/40 ring-2 ring-amber-400 font-bold' : ''}
+            ${!isActiveTurn && !isWinner ? 'border-[#4a5568]/60' : ''}`}
         >
           {/* Player Name Banner */}
           <div className="bg-[#2d3748]/90 text-slate-200 text-[10px] font-sans font-semibold py-0.5 px-1 truncate text-center border-b border-[#4a5568]/40">
@@ -450,9 +462,13 @@ export const PlayerSeat: React.FC<PlayerSeatProps> = ({
               }`}
           >
             {player.cards.map((card, cidx) => {
-              // We reveal cards if the backend sent them (player.hasVisibleCards) or if it's explicitly showdown
               const isFaceUp = player.hasVisibleCards || showCardsFaceUp;
-              const isWinning = winningCards.some(wc => wc.suit === card.suit && wc.rank === card.rank);
+              // Highlight only the hole cards that are actually part of the winning
+              // combination. If we couldn't resolve the combo (e.g. a fold-win where
+              // cards stay hidden), fall back to glowing both of the winner's cards.
+              const isWinning = winningCards.length > 0
+                ? winningCards.some(wc => wc.suit === card.suit && wc.rank === card.rank)
+                : isWinner;
 
               // Apply V-shape fanning rotation to the cards to look like they are hand-held
               const fanClass = cidx === 0

@@ -6,10 +6,30 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { PokerTable } from './components/PokerTable';
 import { PokerControls } from './components/PokerControls';
-import { Coins, Play, Users, Globe, X, Sliders, Copy, Link, LogOut } from 'lucide-react';
-import { api } from './api';
-import { usePokerGame } from './hooks/usePokerGame';
+import { Coins, Play, Users, Globe, X, Sliders, Copy, Link, LogOut, BarChart3, RefreshCw } from 'lucide-react';
+import { api, TableStatsResponse } from './api';
+import { usePokerGame, HandResultInfo } from './hooks/usePokerGame';
 import { GameState, Player, parseCardString, Card } from './types';
+
+// Coerce a possibly-missing numeric stat field to a finite number.
+const num = (v: unknown): number => (typeof v === 'number' && isFinite(v) ? v : 0);
+const formatChips = (v: unknown): string =>
+  num(v).toLocaleString(undefined, { maximumFractionDigits: 1 });
+
+interface StatRowProps {
+  label: string;
+  value: React.ReactNode;
+  highlight?: boolean;
+}
+
+function StatRow({ label, value, highlight }: StatRowProps) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-slate-500">{label}</span>
+      <span className={highlight ? 'text-amber-300 font-bold' : 'text-slate-200'}>{value}</span>
+    </div>
+  );
+}
 
 // Simple deterministic hash for avatars
 const avatars = ['lulu_p', 'lefty_c', 'joe_r', 'cool_express_curly', 'dazzling_c', 'texas_gravy', 'cash_bucks'];
@@ -105,15 +125,21 @@ export default function App() {
   const [botCount, setBotCount] = useState<number>(4);
   const [copiedText, setCopiedText] = useState<'code' | 'link' | null>(null);
 
+  // Table Stats panel
+  const [showStats, setShowStats] = useState<boolean>(false);
+  const [tableStats, setTableStats] = useState<TableStatsResponse | null>(null);
+  const [statsLoading, setStatsLoading] = useState<boolean>(false);
+  const [statsError, setStatsError] = useState<string | null>(null);
+
   const {
     lobby,
     gameState,
     yourSeat,
     yourTurn,
-    logs,
     winner,
     error,
     handResult,
+    handResultInfo,
     socketClosed,
     sendAction,
     leaveTable,
@@ -125,7 +151,37 @@ export default function App() {
     setToken(null);
     setIsHost(false);
     setCurrentScreen('landing');
+    setShowStats(false);
+    setTableStats(null);
+    setStatsError(null);
   }, []);
+
+  const loadStats = useCallback(async () => {
+    if (!gameId) return;
+    setStatsLoading(true);
+    setStatsError(null);
+    try {
+      const data = await api.getTableStats(gameId);
+      setTableStats(data);
+    } catch (err: any) {
+      setStatsError(err?.message || 'Failed to load table stats');
+    } finally {
+      setStatsLoading(false);
+    }
+  }, [gameId]);
+
+  const handleToggleStats = useCallback(() => {
+    setShowStats((prev) => {
+      const next = !prev;
+      if (next) loadStats();
+      return next;
+    });
+  }, [loadStats]);
+
+  // Refresh stats automatically at the end of each hand while the panel is open.
+  useEffect(() => {
+    if (showStats && handResult) loadStats();
+  }, [handResult, showStats, loadStats]);
 
   // Handle errors
   useEffect(() => {
@@ -548,14 +604,47 @@ export default function App() {
       dealerIndex: gameState.players.findIndex(p => p.seat === gameState.button),
       smallBlind: gameState.small_blind,
       bigBlind: gameState.big_blind,
-      winnerIds: [], // handled by logs/winner message, UI logic needs adaptation if we want highlights
-      winningHands: {},
+      winnerIds: handResultInfo ? handResultInfo.winners.map(w => w.name) : [],
+      winningHands: handResultInfo
+        ? Object.fromEntries(
+            handResultInfo.winners
+              .filter(w => w.handDescription)
+              .map(w => [w.name, w.handDescription])
+          )
+        : {},
       handCount: gameState.hand_number,
     };
+
+    // Determine the winner seat index in the players array
+    let winnerPlayerIndex = -1;
+    if (handResultInfo && handResultInfo.winnerSeat !== null) {
+      winnerPlayerIndex = gameState.players.findIndex(p => p.seat === handResultInfo.winnerSeat);
+    }
 
     // Find the player object for the current user
     const localPlayerIndex = gameState.players.findIndex(p => p.seat === yourSeat);
     const activePlayer = mappedGameState.players[localPlayerIndex];
+
+    // Map a raw backend name (the stats keys) to its display name, and flag the local user.
+    const displayNameForStat = (raw: string): string => {
+      const p = gameState.players.find(pl => pl.name === raw);
+      if (p) return p.is_human ? p.name : getBotName(p.name);
+      return raw;
+    };
+    const isYouStat = (raw: string): boolean => {
+      const p = gameState.players.find(pl => pl.name === raw);
+      return p ? p.seat === yourSeat : false;
+    };
+    // Order the stats: the local player first, then by hands played desc, then name.
+    const statNames = tableStats ? Object.keys(tableStats.players) : [];
+    const sortedStatNames = [...statNames].sort((a, b) => {
+      const ay = isYouStat(a) ? 0 : 1;
+      const by = isYouStat(b) ? 0 : 1;
+      if (ay !== by) return ay - by;
+      const hp = num(tableStats!.players[b].hands_played) - num(tableStats!.players[a].hands_played);
+      if (hp !== 0) return hp;
+      return a.localeCompare(b);
+    });
 
     return (
       <div className="min-h-screen bg-[#0a0b0e] flex flex-col items-center justify-between py-6 overflow-hidden relative font-sans text-slate-200">
@@ -589,12 +678,75 @@ export default function App() {
             )}
           </div>
 
-          {/* Event Log Overlay */}
-          <div className="bg-black/60 backdrop-blur-md border border-slate-800/80 rounded-xl p-3 w-64 max-h-48 overflow-y-auto pointer-events-auto flex flex-col gap-1.5">
-            <div className="text-[10px] text-slate-500 uppercase tracking-widest font-bold border-b border-slate-800 pb-1 mb-1 sticky top-0 bg-black/80">Action Log</div>
-            {logs.slice(-10).map((log, i) => (
-              <div key={i} className="text-xs text-slate-300 font-mono leading-tight">{log}</div>
-            ))}
+          {/* Table Stats — toggle button + right-side panel */}
+          <div className="flex flex-col items-end gap-2 pointer-events-auto">
+            <button
+              onClick={handleToggleStats}
+              className={`flex items-center gap-2 px-3 py-2 backdrop-blur-md border rounded-xl text-xs font-bold uppercase tracking-wider transition shadow-lg ${
+                showStats
+                  ? 'bg-emerald-600/80 hover:bg-emerald-600 border-emerald-400/50 text-white'
+                  : 'bg-black/60 hover:bg-black/75 border-slate-800/80 text-slate-200'
+              }`}
+            >
+              <BarChart3 className="w-4 h-4 text-emerald-400" />
+              {showStats ? 'Hide Stats' : 'Table Stats'}
+            </button>
+
+            {showStats && (
+              <div className="bg-black/70 backdrop-blur-md border border-slate-800/80 rounded-xl p-3 w-72 max-h-[78vh] overflow-y-auto flex flex-col gap-2.5 shadow-2xl">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
+                  <span className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Table Stats</span>
+                  <button
+                    onClick={loadStats}
+                    className="text-[10px] text-emerald-400 hover:text-emerald-300 font-bold uppercase tracking-wider flex items-center gap-1"
+                  >
+                    <RefreshCw className={`w-3 h-3 ${statsLoading ? 'animate-spin' : ''}`} /> Refresh
+                  </button>
+                </div>
+
+                {statsError && (
+                  <div className="text-xs text-rose-400 font-mono">{statsError}</div>
+                )}
+                {statsLoading && !tableStats && (
+                  <div className="text-xs text-slate-400 font-mono animate-pulse">Loading stats…</div>
+                )}
+                {tableStats && sortedStatNames.length === 0 && !statsLoading && (
+                  <div className="text-xs text-slate-500 font-mono">No completed hands yet.</div>
+                )}
+
+                {sortedStatNames.map((name) => {
+                  const s = tableStats!.players[name];
+                  const played = num(s.hands_played);
+                  const won = num(s.hands_won);
+                  const winRate = played > 0 ? ((won / played) * 100).toFixed(1) : '0.0';
+                  return (
+                    <div key={name} className="border border-slate-800/80 rounded-lg p-2.5 bg-slate-900/40">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="font-bold text-amber-300 text-sm truncate">{displayNameForStat(name)}</span>
+                        {isYouStat(name) && (
+                          <span className="text-[8px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded font-bold uppercase tracking-wider">
+                            You
+                          </span>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[11px] font-mono">
+                        <StatRow label="Hands played" value={played} />
+                        <StatRow label="Hands won" value={won} />
+                        <StatRow label="Win rate" value={`${winRate}%`} highlight />
+                        <StatRow label="Winnings" value={formatChips(s.total_winnings)} highlight />
+                        <StatRow label="Folds" value={num(s.folds)} />
+                        <StatRow label="Calls" value={num(s.calls)} />
+                        <StatRow label="Raises" value={num(s.raises)} />
+                        <StatRow label="Checks" value={num(s.checks)} />
+                        <StatRow label="Bets" value={num(s.bets)} />
+                        <StatRow label="Small blinds" value={num(s.small_blinds)} />
+                        <StatRow label="Big blinds" value={num(s.big_blinds)} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
 
@@ -604,6 +756,7 @@ export default function App() {
             gameState={mappedGameState}
             onAction={sendAction}
             showCardsFaceUp={!!handResult}
+            handResultInfo={handResultInfo}
           />
         </div>
 

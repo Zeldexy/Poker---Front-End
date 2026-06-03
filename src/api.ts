@@ -105,6 +105,25 @@ export interface LeftMessage {
 
 export type WsMessage = LobbySnapshot | StateMessage | LogMessage | YourTurnMessage | GameOverMessage | ErrorMessage | LeftMessage;
 
+export interface TablePlayerStats {
+  hands_played: number;
+  hands_won: number;
+  win_rate: number;       // Backend value (fraction or %); the UI recomputes for safety
+  total_winnings: number;
+  folds: number;
+  calls: number;
+  raises: number;
+  checks: number;
+  bets: number;
+  small_blinds: number;
+  big_blinds: number;
+}
+
+export interface TableStatsResponse {
+  game_id: string;
+  players: Record<string, TablePlayerStats>;
+}
+
 export interface JoinResponse {
   game_id: string;
   code: string;
@@ -200,6 +219,12 @@ export const api = {
       body: JSON.stringify({ token }),
     });
     if (!res.ok) throw new Error('Failed to leave table');
+    return res.json();
+  },
+
+  getTableStats: async (game_id: string): Promise<TableStatsResponse> => {
+    const res = await fetch(`${API_BASE_URL}/api/tables/${game_id}/stats`);
+    if (!res.ok) throw new Error('Failed to load table stats');
     return res.json();
   },
 };
